@@ -1,0 +1,104 @@
+Here is the structured bug report for the provided Python code.
+
+---
+
+# Bug Report
+
+## 1. Syntax Errors
+* **None detected.** The code is syntactically valid in Python 3.
+
+---
+
+## 2. Logical Errors
+
+### Bug 2.1: Redundant Output & Delayed Movement After Cleaning
+* **Description:** When a room is `"dirty"`, the code sets `room = "clean"` but does **not** move to the other room or update the flag in the same iteration. In the very next loop iteration, because the location hasn't changed, it hits the `else` block and prints `"Room X is already clean"`—even though it just cleaned it a moment ago.
+* **Impact:** Confusing output for the user and unnecessary loop iterations.
+
+### Bug 2.2: Infinite Loop on Invalid Location Input
+* **Description:** If the user inputs anything other than `"A"` or `"B"` (e.g., `"C"`, `"a"`, or an empty space) for `location`, neither `if location == "A"` nor `elif location == "B"` will evaluate to `True`.
+* **Impact:** The `while True` loop will run infinitely, freezing the program without producing output or exiting.
+
+---
+
+## 3. Runtime Errors
+* **Infinite Loop (Hanging Process):** Caused by invalid inputs for `location`, leading to CPU spinning without termination.
+
+---
+
+## 4. Edge Cases
+
+### Edge Case 4.1: Case Sensitivity and Whitespace
+* **Problem:** Inputs are checked against exact string literals (`"A"`, `"B"`, `"dirty"`, `"clean"`).
+* **Impact:** 
+  * Entering `"a"` instead of `"A"` triggers an infinite loop.
+  * Entering `"Dirty"` or `"clean "` causes the room state check to fail or behave unexpectedly.
+
+### Edge Case 4.2: Invalid Room Status Input
+* **Problem:** If the user enters an invalid state like `"messy"` for `room1`, the code treats anything that is not `"dirty"` as `"clean"`, leading to incorrect status reporting.
+
+---
+
+## 5. Suggested Corrections
+
+### Corrected Code
+
+```python
+def get_valid_input(prompt, valid_options):
+    """Helper function to get clean, validated user input."""
+    while True:
+        user_input = input(prompt).strip()
+        # Case-insensitive match for strings
+        for option in valid_options:
+            if user_input.lower() == option.lower():
+                return option
+        print(f"Invalid input. Please enter one of: {', '.join(valid_options)}")
+
+# Input collection with validation
+location = get_valid_input("Enter a location (A or B): ", ["A", "B"]).upper()
+room1 = get_valid_input("Enter room1 status (dirty or clean): ", ["dirty", "clean"]).lower()
+room2 = get_valid_input("Enter room2 status (dirty or clean): ", ["dirty", "clean"]).lower()
+
+# Track which rooms have been inspected/cleaned
+visited_rooms = set()
+
+while True:
+    if location == "A":
+        if room1 == "dirty":
+            print("Clean Room 1")
+            room1 = "clean"
+        else:
+            print("Room 1 is clean")
+        
+        visited_rooms.add("A")
+        
+        if room1 == "clean" and room2 == "clean" and "B" in visited_rooms:
+            print("All rooms are clean")
+            break
+            
+        print("Move to right room (B)")
+        location = "B"
+
+    elif location == "B":
+        if room2 == "dirty":
+            print("Clean Room 2")
+            room2 = "clean"
+        else:
+            print("Room 2 is clean")
+            
+        visited_rooms.add("B")
+        
+        if room1 == "clean" and room2 == "clean" and "A" in visited_rooms:
+            print("All rooms are clean")
+            break
+            
+        print("Move to left room (A)")
+        location = "A"
+```
+
+---
+
+### Summary of Improvements Made:
+1. **Input Normalization & Validation:** Added `.strip()`, `.lower()`, and `.upper()` to handle case sensitivity and accidental spaces, preventing infinite loops.
+2. **Immediate Movement Logic:** Reorganized the state transitions so that cleaning a room immediately triggers movement to the next room without redundant output messages.
+3. **Robust Termination:** Uses a set (`visited_rooms`) alongside room status checks to ensure both rooms have been checked and cleaned before breaking the loop.
