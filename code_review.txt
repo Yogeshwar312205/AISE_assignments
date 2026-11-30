@@ -1,0 +1,141 @@
+Here is a comprehensive review of your code broken down by category, along with a refactored version.
+
+---
+
+### 1. Critical Security Issue
+* **Hardcoded API Key:**
+  ```python
+  client = genai.Client(api_key="AQ.Ab8RN6JmSmySW98...")
+  ```
+  **Never hardcode API keys in source code.** If this code is committed to Git or shared, your key is compromised. Revoke this key immediately in Google Cloud Console / Google AI Studio. Instead, store it in an environment variable (`GEMINI_API_KEY`). The `google-genai` SDK automatically detects `GEMINI_API_KEY` if you simply call `client = genai.Client()`.
+
+---
+
+### 2. Bugs and Errors
+1. **Invalid Model Identifier:**
+   * `model="gemini-2.5-flash"` does not exist. This will raise an API/HTTP 404 error at runtime.
+   * **Fix:** Use an existing model such as `"gemini-2.0-flash"` or `"gemini-1.5-flash"`.
+2. **Destructive String Replacement:**
+   * `ans = result.replace("*", " ")` blindly strips all asterisks. This corrupts Markdown output (e.g., bold headers `**Header**` become `  Header  `, and bullet points `* item` lose their structure). If you want Markdown formatting, preserve them and save to a `.md` file. If you want plain text, instruct the model in the prompt to avoid Markdown.
+3. **Empty Input Handling:**
+   * There is no validation if the user submits an empty string for `project_idea`.
+
+---
+
+### 3. Code Quality & Readability
+* **Leading Whitespace in Prompts:**
+  Because the multi-line string in `generate_document` is indented with Python indentation, all that extra whitespace is sent to the API, consuming unnecessary input tokens. Use `inspect.cleandoc` or `textwrap.dedent`.
+* **Missing Entry Point Guard:**
+  The script executes directly in the global scope. Wrap the execution in a `def main():` function and guard it with `if __name__ == "__main__":`.
+* **Hardcoded Output Path:**
+  Saving to `generated_document.txt` will silently overwrite previous generations on every run. Consider appending a timestamp or saving as `.md`.
+
+---
+
+### 4. Performance & User Experience
+* **No Streaming:**
+  Generating long documents (like an SRS) can take 5–15 seconds. Using `client.models.generate_content_stream()` provides immediate visual feedback to the user in the CLI rather than making them wait in silence.
+
+---
+
+### 5. Suggestions for Improvement
+* **Use System Instructions:** The `google-genai` SDK supports `system_instruction` in the config, which separates the model's persona/rules from the runtime user input.
+* **Save as Markdown:** Documentation naturally maps to Markdown (`.md`), which renders well on GitHub, VS Code, and other editors.
+
+---
+
+### Refactored Version
+
+```python
+import os
+import sys
+from textwrap import dedent
+from google import genai
+from google.genai import types
+
+# Initialize client (picks up GEMINI_API_KEY from environment variables automatically)
+# Run `export GEMINI_API_KEY="your-key-here"` in your terminal before running this script.
+client = genai.Client()
+
+SYSTEM_INSTRUCTION = """
+You are a Software Engineering expert specializing in requirements analysis 
+and technical documentation. Produce clean, professional, and well-structured Markdown.
+"""
+
+DOC_TYPES = {
+    "1": ("Software Requirement Specification (SRS)", "srs"),
+    "2": ("User Stories", "user_stories"),
+    "3": ("Software Documentation", "documentation"),
+}
+
+
+def build_prompt(project_idea: str, doc_type: str) -> str:
+    return dedent(f"""
+        Project Idea: {project_idea}
+
+        Generate: {doc_type}
+
+        Guidelines:
+        - If SRS, include: Introduction, Purpose, Scope, Functional Requirements, Non-Functional Requirements, User Requirements.
+        - If User Stories, use format: "As a [role], I want to [feature], so that [benefit]."
+        - If Documentation, include: Project Overview, Features, Tech Stack, Installation, Usage.
+    """).strip()
+
+
+def generate_document_stream(prompt: str):
+    """Streams output to console and collects full response."""
+    response = client.models.generate_content_stream(
+        model="gemini-2.0-flash",  # Valid current model
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_INSTRUCTION,
+            temperature=0.3,  # Lower temperature for more structured documents
+        ),
+    )
+    
+    full_text = []
+    for chunk in response:
+        print(chunk.text, end="", flush=True)
+        full_text.append(chunk.text)
+    print()
+    return "".join(full_text)
+
+
+def main():
+    print("=== AI Software Documentation Generator ===\n")
+
+    project_idea = input("Enter your project idea: ").strip()
+    if not project_idea:
+        print("Error: Project idea cannot be empty.")
+        sys.exit(1)
+
+    print("\nChoose document type:")
+    for key, (label, _) in DOC_TYPES.items():
+        print(f"{key}. {label}")
+
+    choice = input("\nEnter choice (1-3): ").strip()
+    if choice not in DOC_TYPES:
+        print("Error: Invalid choice.")
+        sys.exit(1)
+
+    doc_label, file_suffix = DOC_TYPES[choice]
+    prompt = build_prompt(project_idea, doc_label)
+
+    print(f"\n=== Generating {doc_label} ===\n")
+    try:
+        content = generate_document_stream(prompt)
+
+        # Save as Markdown to preserve formatting
+        filename = f"generated_{file_suffix}.md"
+        with open(filename, "w", encoding="utf-8") as file:
+            file.write(content)
+
+        print(f"\nDocument successfully saved to {filename}")
+
+    except Exception as e:
+        print(f"\nAn error occurred during generation: {e}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
+```
