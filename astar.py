@@ -90,3 +90,95 @@ def main():
 if __name__ == "__main__":
     main()
 
+
+
+
+# import heapq
+
+# def astar(graph, start, goal, hn):
+#     visited = set()
+#     via = {}
+
+#     dist = {start: 0}
+#     via[start] = None
+
+#     pq = [(hn[start], 0, start)]
+
+#     while pq:
+#         f, cost, node = heapq.heappop(pq)
+
+#         if node in visited:
+#             continue
+
+#         visited.add(node)
+
+#         if node == goal:
+#             return cost, via
+
+#         for neighbor, weight in graph[node]:
+#             new_cost = cost + weight
+
+#             if neighbor not in dist or new_cost < dist[neighbor]:
+#                 dist[neighbor] = new_cost
+#                 via[neighbor] = node
+
+#                 new_f = new_cost + hn[neighbor]
+
+#                 heapq.heappush(
+#                     pq, (new_f, new_cost, neighbor)
+#                 )
+
+#     return -1, via
+
+
+# def main():
+
+#     # Number of vertices and edges
+#     V, E = map(int, input().split())
+
+#     # Initialize adjacency list
+#     graph = {i: [] for i in range(V)}
+
+#     # Input edges
+#     for _ in range(E):
+#         u, v, w = map(int, input().split())
+
+#         graph[u].append((v, w))
+
+#         # For undirected graph, also add:
+#         # graph[v].append((u, w))
+
+#     # Input heuristic values
+#     h = list(map(int, input().split()))
+
+#     hn = {i: h[i] for i in range(V)}
+
+#     # Input start and goal
+#     start, goal = map(int, input().split())
+
+#     # Run A*
+#     cost, via = astar(graph, start, goal, hn)
+
+#     if cost == -1:
+#         print("No path found")
+#         return
+
+#     print("Minimum cost:", cost)
+
+#     # Reconstruct path
+#     path = []
+#     node = goal
+
+#     while node is not None:
+#         path.append(node)
+#         node = via[node]
+
+#     path.reverse()
+
+#     print("Path:", path)
+
+
+# if __name__ == "__main__":
+#     main()
+
+
