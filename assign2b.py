@@ -33,13 +33,23 @@ def bfs(graph, start, target):
     return path
 
 
-graph = {
-    0: [1, 2],
-    1: [0, 3],
-    2: [0, 4],
-    3: [1, 5],
-    4: [2, 5],
-    5: [3, 4]
-}
+v = int(input())
+e = int(input())
+
+graph = [[] for i in range(v)]
+
+for i in range(e):
+    u, w = map(int, input().split())
+    graph[u].append(w)
+    graph[w].append(u)
+
+# graph = {
+#     0: [1, 2],
+#     1: [0, 3],
+#     2: [0, 4],
+#     3: [1, 5],
+#     4: [2, 5],
+#     5: [3, 4]
+# }
 
 print(bfs(graph, 0, 5))
